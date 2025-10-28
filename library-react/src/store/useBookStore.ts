@@ -6,6 +6,7 @@ interface BookState {
     books: Book[];
     loading: boolean;
     error: string | null;
+    hasLoaded: boolean; // Nueva bandera para controlar carga inicial
 
     // Actions
     loadBooks: () => Promise<void>;
@@ -20,15 +21,32 @@ export const useBookStore = create<BookState>((set, get) => ({
     books: [],
     loading: false,
     error: null,
+    hasLoaded: false, // Inicialmente no cargado
 
     loadBooks: async () => {
+        const state = get();
+
+        // Evitar recargas innecesarias si ya está cargando o ya cargó
+        if (state.loading || state.hasLoaded) {
+            return;
+        }
+
         set({ loading: true, error: null });
         try {
             const booksData = await bookApi.getBooks();
-            set({ books: booksData, loading: false });
+            set({
+                books: booksData,
+                loading: false,
+                hasLoaded: true // Marcar como cargado
+            });
         } catch (error) {
             const message = error instanceof Error ? error.message : 'Error al cargar libros';
-            set({ error: message, loading: false, books: [] });
+            set({
+                error: message,
+                loading: false,
+                books: [],
+                hasLoaded: false
+            });
         }
     },
 
